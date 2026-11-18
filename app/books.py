@@ -8,6 +8,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from app.check_data import check_data, check_data_nl
 from app.extensions import db
 from app.models import Book, User
+import  random
 
 logger = logging.getLogger(__name__)
 SORT_COLUMNS = {
@@ -83,7 +84,6 @@ def add_book():
     required = [
         ('book_name',str)
         ,('book_content',str)
-        ,('book_id',int)
         ,('writer',str)
         ,('published_year',int)
         ,('rating',int)
@@ -99,6 +99,7 @@ def add_book():
         logger.warning(f"{get_jwt_identity()} sent invalid data to {request.path}")
         return error_response('the rating is out of the range(0/5)',400)
     curent_year = datetime.today().year
+    data['book_id'] = random.randint(1,9999999999999999999999999999999999999999999999999999999999999999999999999999)
     if data['published_year'] < 0 or data['published_year'] > curent_year:
         logger.warning(f"{get_jwt_identity()} sent invalid data to {request.path}")
         return error_response(f'the published_year is out of the range(0/{curent_year})',400)
