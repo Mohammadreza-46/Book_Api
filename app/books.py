@@ -8,7 +8,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from app.check_data import check_data, check_data_nl
 from app.extensions import db
 from app.models import Book, User
-import  random
+
 
 logger = logging.getLogger(__name__)
 SORT_COLUMNS = {
@@ -99,24 +99,24 @@ def add_book():
         logger.warning(f"{get_jwt_identity()} sent invalid data to {request.path}")
         return error_response('the rating is out of the range(0/5)',400)
     curent_year = datetime.today().year
-    data['book_id'] = random.randint(1,9999999999999999999999999999999999999999999999999999999999999999999999999999)
     if data['published_year'] < 0 or data['published_year'] > curent_year:
         logger.warning(f"{get_jwt_identity()} sent invalid data to {request.path}")
         return error_response(f'the published_year is out of the range(0/{curent_year})',400)
-    exists = db.session.get(Book, data['book_id'])
-    if exists is not None:
-        return error_response('book_id already exists!', 400)
 
     owner = db.session.scalar(db.select(User).filter_by(username=get_jwt_identity()))
     new_book = Book(
-        book_id=data['book_id'], book_name=data['book_name'],
-        book_content=data['book_content'], writer=data['writer'],
-        published_year=data['published_year'], rating=data['rating'],
-        genre=data['genre'], created_at=data['created_at'], owner=owner,
+        book_name=data["book_name"],
+        book_content=data["book_content"],
+        writer=data["writer"],
+        published_year=data["published_year"],
+        rating=data["rating"],
+        genre=data["genre"],
+        created_at=data["created_at"],
+        owner=owner,
     )
     db.session.add(new_book)
     db.session.commit()
-    return jsonify({'Success': 'New book added'}), 201
+    return jsonify({"Success": "New book added", "book_id": new_book.book_id}), 201
 @books_bp.route('/delete_book/<int:book_id>', methods=['DELETE'])
 @jwt_required()
 def delete_book(book_id):
