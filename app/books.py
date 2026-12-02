@@ -9,7 +9,6 @@ from app.check_data import check_data, check_data_nl
 from app.extensions import db
 from app.models import Book, User
 
-
 logger = logging.getLogger(__name__)
 SORT_COLUMNS = {
     "book_id": Book.book_id,
