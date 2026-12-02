@@ -45,3 +45,9 @@ def make_book(book_id, **overrides):
     }
     book.update(overrides)
     return book
+def add_book(headers, **overrides):
+    book = make_book(0, **overrides)
+    del book["book_id"]
+    r = requests.post(f"{BASE_URL}/add_book", json=book, headers=headers)
+    assert r.status_code == 201, r.text
+    return r.json()["book_id"]

@@ -5,10 +5,9 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -27,11 +26,9 @@ class TestGenreFilter:
     def test_filters_by_genre(self):
         h = _auth()
         genre = _tag()
-        wanted = [unique_book_id() for _ in range(3)]
-        for bid in wanted:
-            requests.post(f"{BASE_URL}/add_book", json=make_book(bid, genre=genre), headers=h)
+        wanted = [add_book(h, genre=genre) for _ in range(3)]
         # A book with a different genre must NOT show up.
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), genre=_tag()), headers=h)
+        add_book(h, genre=_tag())
 
         r = requests.get(f"{BASE_URL}/get_all_book?genre={genre}&per_page=1000", headers=h)
         got = {b["book_id"] for b in r.json()["book"]}
@@ -40,8 +37,7 @@ class TestGenreFilter:
     def test_genre_filter_is_case_insensitive(self):
         h = _auth()
         genre = _tag()
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid, genre=genre), headers=h)
+        bid = add_book(h, genre=genre)
         r = requests.get(f"{BASE_URL}/get_all_book?genre={genre.upper()}&per_page=1000", headers=h)
         got = {b["book_id"] for b in r.json()["book"]}
         assert got == {bid}
@@ -52,9 +48,8 @@ class TestWriterFilter:
     def test_filters_by_writer(self):
         h = _auth()
         writer = _tag()
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid, writer=writer), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), writer=_tag()), headers=h)
+        bid = add_book(h, writer=writer)
+        add_book(h, writer=_tag())
         r = requests.get(f"{BASE_URL}/get_all_book?writer={writer}&per_page=1000", headers=h)
         got = {b["book_id"] for b in r.json()["book"]}
         assert got == {bid}
@@ -65,9 +60,8 @@ class TestMinRatingFilter:
     def test_min_rating_filters_out_lower_rated(self):
         h = _auth()
         genre = _tag()
-        low, high = unique_book_id(), unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(low, genre=genre, rating=2), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(high, genre=genre, rating=5), headers=h)
+        low = add_book(h, genre=genre, rating=2)
+        high = add_book(h, genre=genre, rating=5)
         r = requests.get(f"{BASE_URL}/get_all_book?genre={genre}&min_rating=3&per_page=1000", headers=h)
         got = {b["book_id"] for b in r.json()["book"]}
         assert got == {high}
@@ -76,10 +70,9 @@ class TestMinRatingFilter:
 class TestSorting:
 
     def _seed_three(self, h, genre):
-        low, mid, high = unique_book_id(), unique_book_id(), unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(low, genre=genre, rating=1), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(mid, genre=genre, rating=3), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(high, genre=genre, rating=5), headers=h)
+        low = add_book(h, genre=genre, rating=1)
+        mid = add_book(h, genre=genre, rating=3)
+        high = add_book(h, genre=genre, rating=5)
         return low, mid, high
 
     def test_sort_by_rating_desc(self):
@@ -123,7 +116,7 @@ class TestFiltersWithPaginationAndCompat:
         h = _auth()
         genre = _tag()
         for _ in range(3):
-            requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), genre=genre), headers=h)
+            add_book(h, genre=genre)
         body = requests.get(f"{BASE_URL}/get_all_book?genre={genre}&per_page=2", headers=h).json()
         assert body["pagination"]["total"] == 3
         assert body["pagination"]["total_pages"] == 2

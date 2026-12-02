@@ -5,10 +5,9 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -42,10 +41,9 @@ class TestMyBooksContent:
         ah = auth_headers(alice["token"])
         bob = register_and_login(unique_user())
         bh = auth_headers(bob["token"])
-        a1, a2, b1 = unique_book_id(), unique_book_id(), unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(a1), headers=ah)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(a2), headers=ah)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(b1), headers=bh)
+        a1 = add_book(ah)
+        a2 = add_book(ah)
+        b1 = add_book(bh)
 
         alice_ids = {b["book_id"] for b in requests.get(f"{BASE_URL}/my_books?per_page=1000", headers=ah).json()["book"]}
         bob_ids = {b["book_id"] for b in requests.get(f"{BASE_URL}/my_books?per_page=1000", headers=bh).json()["book"]}
@@ -56,7 +54,7 @@ class TestMyBooksContent:
         username = unique_user()
         tokens = register_and_login(username)
         h = auth_headers(tokens["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+        add_book(h)
         books = requests.get(f"{BASE_URL}/my_books?per_page=1000", headers=h).json()["book"]
         assert books and all(b["added_by"] == username for b in books)
 
@@ -65,7 +63,7 @@ class TestMyBooksPagination:
 
     def _seed(self, headers, n):
         for _ in range(n):
-            requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=headers)
+            add_book(headers)
 
     def test_per_page_limits_items(self):
         tokens = register_and_login(unique_user())

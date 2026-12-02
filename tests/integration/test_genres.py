@@ -5,10 +5,9 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -34,14 +33,14 @@ class TestGenres:
     def test_added_genre_appears_in_the_list(self):
         h = _auth()
         genre = _tag()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), genre=genre), headers=h)
+        add_book(h, genre=genre)
         assert genre in requests.get(f"{BASE_URL}/genres", headers=h).json()["genres"]
 
     def test_genre_is_not_duplicated(self):
         h = _auth()
         genre = _tag()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), genre=genre), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id(), genre=genre), headers=h)
+        add_book(h, genre=genre)
+        add_book(h, genre=genre)
         genres = requests.get(f"{BASE_URL}/genres", headers=h).json()["genres"]
         assert genres.count(genre) == 1
 

@@ -3,10 +3,9 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -50,19 +49,15 @@ class TestMeContent:
     def test_book_count_reflects_added_books(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+        add_book(h)
+        add_book(h)
         body = requests.get(f"{BASE_URL}/me", headers=h).json()
         assert body["book_count"] == 2
 
     def test_book_count_is_per_user(self):
         # Another user's books must not inflate my count.
         other = register_and_login(unique_user())
-        requests.post(
-            f"{BASE_URL}/add_book",
-            json=make_book(unique_book_id()),
-            headers=auth_headers(other["token"]),
-        )
+        add_book(auth_headers(other["token"]))
         me = register_and_login(unique_user())
         body = requests.get(f"{BASE_URL}/me", headers=auth_headers(me["token"])).json()
         assert body["book_count"] == 0

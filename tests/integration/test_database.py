@@ -5,11 +5,10 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -59,18 +58,16 @@ class TestBookPersistence:
 
     def test_added_book_creates_a_books_row(self):
         tokens = register_and_login(unique_user())
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid, book_name="DB Row Book"),
-                      headers=auth_headers(tokens["token"]))
+        h = auth_headers(tokens["token"])
+        bid = add_book(h, book_name="DB Row Book")
         rows = _query(TEST_DB, "SELECT book_name FROM books WHERE book_id = ?", (bid,))
         assert rows and rows[0][0] == "DB Row Book"
 
     def test_book_owner_id_links_to_the_users_table(self):
         username = unique_user()
         tokens = register_and_login(username)
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid),
-                      headers=auth_headers(tokens["token"]))
+        h = auth_headers(tokens["token"])
+        bid = add_book(h)
         rows = _query(
             TEST_DB,
             "SELECT u.username FROM books b JOIN users u ON b.owner_id = u.id "
@@ -82,8 +79,7 @@ class TestBookPersistence:
     def test_deleting_a_book_removes_the_row(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=h)
+        bid = add_book(h)
         requests.delete(f"{BASE_URL}/delete_book/{bid}", headers=h)
         rows = _query(TEST_DB, "SELECT 1 FROM books WHERE book_id = ?", (bid,))
         assert rows == []

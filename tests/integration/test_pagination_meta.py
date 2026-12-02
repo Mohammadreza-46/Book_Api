@@ -5,10 +5,9 @@ import requests
 
 from tests.conftest import (
     BASE_URL,
+    add_book,
     auth_headers,
-    make_book,
     register_and_login,
-    unique_book_id,
     unique_user,
 )
 
@@ -39,7 +38,7 @@ class TestPaginationMetaValues:
     def test_total_is_at_least_items_returned(self):
         h = _auth()
         for _ in range(3):
-            requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+            add_book(h)
         body = requests.get(f"{BASE_URL}/get_all_book?page=1&per_page=100", headers=h).json()
         assert body["pagination"]["total"] >= len(body["book"])
 
