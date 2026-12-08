@@ -154,7 +154,6 @@ def update_book(book_id):
     required = [
         ('book_name', str)
         , ('book_content', str)
-        , ('book_id', int)
         , ('writer', str)
         , ('published_year', int)
         , ('rating', int)
