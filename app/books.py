@@ -169,8 +169,6 @@ def update_book(book_id):
         return error_response('book_id not found!', 404)
     if book_row.owner.username != get_jwt_identity():
         return error_response('you are not authorized!', 403)
-    if data['book_id'] != book_id:
-        return error_response('book_id can not be changed', 400)
     if data['rating'] < 0 or data['rating'] > 5:
         logger.warning(f"{get_jwt_identity()} sent invalid data to {request.path}")
         return error_response('the rating is out of the range(0/5)', 400)

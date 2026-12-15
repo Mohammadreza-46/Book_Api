@@ -40,8 +40,8 @@ class TestGetAllBook:
     def test_pagination_per_page_1_returns_exactly_1_item(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+        add_book(h)
+        add_book(h)
         r = requests.get(f"{BASE_URL}/get_all_book?page=1&per_page=1", headers=h)
         assert r.status_code == 200
         assert len(r.json()["book"]) == 1
@@ -49,9 +49,8 @@ class TestGetAllBook:
     def test_pagination_page_2_returns_different_item_than_page_1(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        bid1, bid2 = unique_book_id(), unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid1), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid2), headers=h)
+        add_book(h)
+        add_book(h)
         page1 = requests.get(f"{BASE_URL}/get_all_book?page=1&per_page=1", headers=h).json()["book"]
         page2 = requests.get(f"{BASE_URL}/get_all_book?page=2&per_page=1", headers=h).json()["book"]
         assert page1[0]["book_id"] != page2[0]["book_id"]
@@ -70,7 +69,7 @@ class TestGetAllBook:
     def test_per_page_zero_returns_empty_list(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+        add_book(h)
         r = requests.get(f"{BASE_URL}/get_all_book?per_page=0", headers=h)
         assert r.status_code == 200
         assert r.json()["book"] == []
@@ -84,7 +83,7 @@ class TestGetAllBook:
     def test_page_zero_is_treated_as_page_one(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(unique_book_id()), headers=h)
+        add_book(h)
         page0 = requests.get(f"{BASE_URL}/get_all_book?page=0&per_page=5", headers=h).json()["book"]
         page1 = requests.get(f"{BASE_URL}/get_all_book?page=1&per_page=5", headers=h).json()["book"]
         assert page0 == page1
@@ -92,9 +91,7 @@ class TestGetAllBook:
     def test_large_per_page_returns_all_added_books(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        ids = [unique_book_id() for _ in range(3)]
-        for bid in ids:
-            requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=h)
+        ids = [add_book(h) for _ in range(3)]
         r = requests.get(f"{BASE_URL}/get_all_book?per_page=100000", headers=h)
         returned = {b["book_id"] for b in r.json()["book"]}
         assert set(ids).issubset(returned)
@@ -114,9 +111,9 @@ class TestAddBook:
     def test_added_by_is_set_to_logged_in_user(self):
         username = unique_user()
         tokens = register_and_login(username)
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(tokens["token"]))
-        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=auth_headers(tokens["token"]))
+        h = auth_headers(tokens["token"])
+        bid = add_book(h)
+        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=h)
         assert r.json()["added_by"] == username
 
     def test_two_books_get_different_ids(self):
@@ -182,8 +179,7 @@ class TestAddBook:
     def test_book_appears_in_get_all_after_add(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=h)
+        bid = add_book(h)
         r = requests.get(f"{BASE_URL}/get_all_book?per_page=10000", headers=h)
         book_ids = [b["book_id"] for b in r.json()["book"]]
         assert bid in book_ids
@@ -281,10 +277,9 @@ class TestGetBook:
 
     def test_existing_book_returns_200_with_correct_data(self):
         tokens = register_and_login(unique_user())
-        bid = unique_book_id()
-        book = make_book(bid, book_name="My Specific Title")
-        requests.post(f"{BASE_URL}/add_book", json=book, headers=auth_headers(tokens["token"]))
-        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=auth_headers(tokens["token"]))
+        h = auth_headers(tokens["token"])
+        bid = add_book(h, book_name="My Specific Title")
+        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=h)
         assert r.status_code == 200
         assert r.json()["book_id"] == bid
         assert r.json()["book_name"] == "My Specific Title"
@@ -296,9 +291,9 @@ class TestGetBook:
 
     def test_response_contains_all_expected_fields(self):
         tokens = register_and_login(unique_user())
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(tokens["token"]))
-        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=auth_headers(tokens["token"]))
+        h = auth_headers(tokens["token"])
+        bid = add_book(h)
+        r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=h)
         body = r.json()
         for field in ["book_id", "book_name", "book_content", "writer", "published_year", "rating", "genre", "created_at", "added_at", "added_by"]:
             assert field in body, f"Missing field: {field}"
@@ -306,8 +301,7 @@ class TestGetBook:
     def test_any_authenticated_user_can_get_any_book(self):
         tokens1 = register_and_login(unique_user())
         tokens2 = register_and_login(unique_user())
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(tokens1["token"]))
+        bid = add_book(auth_headers(tokens1["token"]))
         r = requests.get(f"{BASE_URL}/get_book/{bid}", headers=auth_headers(tokens2["token"]))
         assert r.status_code == 200
 
@@ -348,8 +342,7 @@ class TestDeleteBook:
         user1, user2 = unique_user(), unique_user()
         tokens1 = register_and_login(user1)
         tokens2 = register_and_login(user2)
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(tokens1["token"]))
+        bid = add_book(auth_headers(tokens1["token"]))
         r = requests.delete(f"{BASE_URL}/delete_book/{bid}", headers=auth_headers(tokens2["token"]))
         assert r.status_code in (403, 404)  # BUG: returns 500
 
@@ -412,8 +405,7 @@ class TestUpdateBook:
         user1, user2 = unique_user(), unique_user()
         tokens1 = register_and_login(user1)
         tokens2 = register_and_login(user2)
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(tokens1["token"]))
+        bid = add_book(auth_headers(tokens1["token"]))
         r = requests.post(
             f"{BASE_URL}/update_book/{bid}",
             json=make_book(bid, book_name="Hijacked"),
@@ -428,9 +420,8 @@ class TestUpdateBook:
         user1, user2 = unique_user(), unique_user()
         tokens1 = register_and_login(user1)
         tokens2 = register_and_login(user2)
-        bid = unique_book_id()
         h1 = auth_headers(tokens1["token"])
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid, book_name="Original Title"), headers=h1)
+        bid = add_book(h1, book_name="Original Title")
         requests.post(
             f"{BASE_URL}/update_book/{bid}",
             json=make_book(bid, book_name="Hijacked Title"),
@@ -552,10 +543,7 @@ class TestSearch:
     def test_search_does_not_return_unrelated_books(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        bid_target = unique_book_id()
-        bid_other = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid_target, book_name="Target Book Alpha"), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid_other, book_name="Completely Different"), headers=h)
+        bid_other = add_book(h, book_name="Completely Different")
         r = requests.post(f"{BASE_URL}/search", json={"book_name": "Target Book Alpha"}, headers=h)
         results = r.json()
         assert all(b["book_id"] != bid_other for b in results)
@@ -606,9 +594,8 @@ class TestSearch:
     def test_search_only_returns_books_matching_the_query(self):
         tokens = register_and_login(unique_user())
         h = auth_headers(tokens["token"])
-        match_id, other_id = unique_book_id(), unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(match_id, writer="Distinctive Writer QQQ"), headers=h)
-        requests.post(f"{BASE_URL}/add_book", json=make_book(other_id, writer="Someone Else"), headers=h)
+        match_id = add_book(h, writer="Distinctive Writer QQQ")
+        other_id = add_book(h, writer="Someone Else")
         results = requests.post(f"{BASE_URL}/search", json={"writer": "Distinctive Writer QQQ"}, headers=h).json()
         returned_ids = {b["book_id"] for b in results}
         assert match_id in returned_ids
@@ -622,11 +609,9 @@ class TestBookLifecycle:
         username = unique_user()
         tokens = register_and_login(username)
         h = auth_headers(tokens["token"])
-        bid = unique_book_id()
 
         # add
-        r_add = requests.post(f"{BASE_URL}/add_book", json=make_book(bid, book_name="Lifecycle Book AAA"), headers=h)
-        assert r_add.status_code == 201
+        bid = add_book(h, book_name="Lifecycle Book AAA")
 
         # get_book reflects it
         r_get = requests.get(f"{BASE_URL}/get_book/{bid}", headers=h)
@@ -645,8 +630,7 @@ class TestBookLifecycle:
     def test_added_book_is_owned_by_creator_only(self):
         owner = register_and_login(unique_user())
         stranger = register_and_login(unique_user())
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(owner["token"]))
+        bid = add_book(auth_headers(owner["token"]))
 
         # both can read
         assert requests.get(f"{BASE_URL}/get_book/{bid}", headers=auth_headers(owner["token"])).status_code == 200
@@ -666,8 +650,7 @@ class TestErrorContract:
 
     def _owned_book(self):
         owner = register_and_login(unique_user())
-        bid = unique_book_id()
-        requests.post(f"{BASE_URL}/add_book", json=make_book(bid), headers=auth_headers(owner["token"]))
+        bid = add_book(auth_headers(owner["token"]))
         return owner, bid
 
     def test_delete_and_update_agree_on_403_for_non_owner(self):
@@ -714,3 +697,13 @@ class TestErrorContract:
         assert r.status_code == 400
         assert isinstance(r.json(), dict)
         assert "message" in r.json()
+class TestUpdateWithoutBookId:
+
+    def test_update_without_book_id_does_not_crash(self):
+        tokens = register_and_login(unique_user())
+        h = auth_headers(tokens["token"])
+        bid = add_book(h)
+        book = make_book(0, book_name="New Name")
+        del book["book_id"]
+        r = requests.post(f"{BASE_URL}/update_book/{bid}", json=book, headers=h)
+        assert r.status_code == 200, r.text

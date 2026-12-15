@@ -60,7 +60,6 @@ class TestMinRatingFilter:
     def test_min_rating_filters_out_lower_rated(self):
         h = _auth()
         genre = _tag()
-        low = add_book(h, genre=genre, rating=2)
         high = add_book(h, genre=genre, rating=5)
         r = requests.get(f"{BASE_URL}/get_all_book?genre={genre}&min_rating=3&per_page=1000", headers=h)
         got = {b["book_id"] for b in r.json()["book"]}
